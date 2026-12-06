@@ -29,9 +29,17 @@ import com.djrapitops.plan.extension.NotReadyException;
 import com.djrapitops.plan.extension.annotation.*;
 import com.djrapitops.plan.extension.icon.Color;
 import com.djrapitops.plan.extension.icon.Family;
+import com.djrapitops.plan.extension.icon.Icon;
+import com.djrapitops.plan.extension.table.Table;
+import com.djrapitops.plan.extension.table.TableColumnFormat;
 import me.leoko.advancedban.manager.PunishmentManager;
 import me.leoko.advancedban.manager.UUIDManager;
+import me.leoko.advancedban.utils.Punishment;
 import me.leoko.advancedban.utils.PunishmentType;
+import me.leoko.advancedban.utils.SQLQuery;
+
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * DataExtension for AdvancedBan plugin.
@@ -267,4 +275,55 @@ public class AdvancedBanExtension implements DataExtension {
         return getPunishmentManager().getPunishments(abUUID(playerName), null, false).size();
     }
 
+    @TableProvider(tableColor = Color.DEEP_ORANGE)
+    public Table playerPunishmentHistory(String playerName) {
+        List<Punishment> punishments = getPunishmentManager()
+                .getPunishments(abUUID(playerName), null, false);
+        punishments.addAll(getPunishmentManager().getPunishments(abUUID(playerName), null, true));
+        Table.Factory table = Table.builder()
+                .columnOne("Type", Icon.called("gavel").build())
+                .columnTwo("Reason", Icon.called("comment").build())
+                .columnThree("Operator", Icon.called("user").build())
+                .columnFour("Date", Icon.called("calendar").build())
+                .columnThreeFormat(TableColumnFormat.PLAYER_NAME)
+                .columnFourFormat(TableColumnFormat.DATE_SECOND);
+
+        punishments.stream()
+                .sorted(Comparator.comparingLong(Punishment::getStart).reversed())
+                .forEach(punishment -> table.addRow(
+                        punishment.getType().name() + (punishment.getEnd() > 0 ? " (Permanent)" : ""),
+                        punishment.getReason(),
+                        punishment.getOperator(),
+                        punishment.getStart()
+                ));
+        return table.build();
+    }
+
+    @TableProvider(tableColor = Color.DEEP_ORANGE)
+    public Table serverPunishmentHistory() {
+        PunishmentManager manager = getPunishmentManager();
+        List<Punishment> punishments = manager.getPunishments(SQLQuery.SELECT_ALL_PUNISHMENTS_HISTORY);
+        punishments.addAll(manager.getPunishments(SQLQuery.SELECT_ALL_PUNISHMENTS));
+
+        Table.Factory table = Table.builder()
+                .columnOne("Type", Icon.called("gavel").build())
+                .columnTwo("Player", Icon.called("user").build())
+                .columnThree("Reason", Icon.called("comment").build())
+                .columnFour("Date", Icon.called("calendar").build())
+                .columnFive("Expires", Icon.called("calendar-check").build())
+                .columnTwoFormat(TableColumnFormat.PLAYER_NAME)
+                .columnFourFormat(TableColumnFormat.DATE_SECOND)
+                .columnFiveFormat(TableColumnFormat.DATE_SECOND);
+
+        punishments.stream()
+                .sorted(Comparator.comparingLong(Punishment::getStart).reversed())
+                .forEach(punishment -> table.addRow(
+                        punishment.getType().name(),
+                        punishment.getName(),
+                        punishment.getReason(),
+                        punishment.getStart(),
+                        punishment.getEnd() <= 0 ? "Never" : punishment.getEnd()
+                ));
+        return table.build();
+    }
 } 
