@@ -244,4 +244,27 @@ public class AdvancedBanExtension implements DataExtension {
                 .stream().filter(warning -> !warning.isExpired()).count();
     }
 
-}
+    @NumberProvider(
+            text = "Notes",
+            description = "How many active notes player has on AdvancedBan",
+            priority = 24,
+            iconName = "sticky-note",
+            iconColor = Color.LIGHT_BLUE,
+            showInPlayerTable = true
+    )
+    public long notes(String playerName) {
+        return getPunishmentManager().getPunishments(abUUID(playerName), PunishmentType.NOTE, true).size();
+    }
+
+    @NumberProvider(
+            text = "History Entries",
+            description = "Total number of punishment history entries on AdvancedBan",
+            priority = 23,
+            iconName = "list",
+            iconColor = Color.AMBER
+    )
+    public long historyEntries(String playerName) {
+        return getPunishmentManager().getPunishments(abUUID(playerName), null, false).size();
+    }
+
+} 
